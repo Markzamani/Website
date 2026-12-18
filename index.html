@@ -86,7 +86,7 @@ dl.skills dd { margin: 0 0 10px; }
 .intro { display: flex; align-items: center; gap: 24px; margin-bottom: 24px; flex-wrap: wrap; }
 .intro .sub { margin: 0; }
 .intro .title { color: var(--ink); }
-.disclaimer { color: var(--muted); font-size: 15px; font-style: italic; line-height: 1.5; }
+.disclaimer { margin: 32px 0 0; color: var(--muted); font-size: 15px; font-style: italic; line-height: 1.5; }
 .headshot { width: 140px; height: 140px; border-radius: 50%; object-fit: cover; flex: none; display: block; }
 
 .resume-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -98,11 +98,15 @@ dl.skills dd { margin: 0 0 10px; }
 #view-resume .entry { margin-bottom: 20px; }
 #view-resume .sub { font-size: 16px; }
 
-ol.pubs { padding-left: 28px; margin: 0; }
-ol.pubs li { margin-bottom: 14px; font-size: 16.5px; line-height: 1.55; padding-left: 4px; }
-ol.pubs li::marker { color: var(--muted); }
-ol.pubs a { word-break: break-word; }
-
+#view-research .year { margin: 26px 0 10px; color: var(--muted); font-size: 17px; }
+#view-research a[target="_blank"]::after { content: "\00a0↗" / ""; font: .8em system-ui, sans-serif; }
+ol.pubs { list-style: none; padding: 0; margin: 0; }
+ol.pubs li { margin-bottom: 20px; font-size: 16px; line-height: 1.45; }
+ol.pubs a { font-size: 18px; font-weight: 600; }
+ol.pubs a:hover { background: none; text-decoration: underline; text-underline-offset: 3px; }
+ol.pubs .authors { display: block; margin-top: 3px; }
+ol.pubs .authors b { white-space: nowrap; }
+ol.pubs .journal { color: var(--muted); }
 
 .proj { margin: 0 0 8px; }
 .proj .meta { color: var(--muted); font-size: 16px; margin: 2px 0 14px; }
@@ -338,9 +342,8 @@ figure.calib { position: relative; }
       <p>I am a data scientist in the Office of Economics and Analytics at the FCC. My work focuses on forecasting models, natural language processing, and geospatial analysis for broadband programs.</p>
       <p>Before joining the FCC, I worked as a biostatistician in pediatric and gynecologic research. At the Children's Hospital Association, I led the statistical work for several pediatric research groups, analyzing Medicaid claims and national hospital data to study questions ranging from firearm injuries and youth mental health to cystic fibrosis and RSV. I also spent several years collaborating with the Pediatric and Adolescent Gynecology group at the Yale School of Medicine on studies of polycystic ovarian syndrome in adolescents. I received my MS in Biostatistics and BS in Statistics from Florida State University.</p>
       <p>Outside of data science, I am interested in hiking, geopolitics, and traveling.</p>
-      <p class="disclaimer">Disclaimer: All content and opinions are my own and do not necessarily represent the views of the Federal Communications Commission, other Commission staff members, or the U.S. Government.</p>
 
-      <h2>Interests</h2>
+      <h2>Research &amp; Technical Interests</h2>
       <ul>
         <li>Predictive Modeling and Machine Learning</li>
         <li>Natural Language Processing</li>
@@ -356,6 +359,7 @@ figure.calib { position: relative; }
         <div class="line"><span>B.S. Statistics, Florida State University</span><span class="date">2020</span></div>
       </div>
 
+      <p class="disclaimer">Disclaimer: All content and opinions are my own and do not necessarily represent the views of the Federal Communications Commission, other Commission staff members, or the U.S. Government.</p>
     </section>
 
     <section class="view" id="view-research">
@@ -378,17 +382,74 @@ figure.calib { position: relative; }
       </article>
 
       <h2>Publications</h2>
-      <ol class="pubs" reversed>
-        <li>Peitzman C, Hall M, Alpern E, Aronson P, Geanacopoulos AT, Goyal MK, Gutman CK, Hall J, Kemal S, Neuman MI, Peltz A, Rojas C, Shanahan K, Simon HK, Wells JM, <b>Zamani M</b>, Samuels-Kalow M. Pre-pandemic trends re-emerge in pediatric pedestrian injury. <em>Acad Pediatr</em>. Published online October 7, 2026:103443. <a href="https://doi.org/10.1016/j.acap.2026.103443" target="_blank" rel="noopener">doi:10.1016/j.acap.2026.103443</a></li>
-        <li>Foster AA, <b>Zamani M</b>, Hoffmann JA, Cushing AM, Bardach N, Neuman MI, Lee CM, Hudgins J, Hall M, Doupnik SK. Location of crisis service delivery for Medicaid-enrolled youths with behavioral health conditions. <em>Psychiatr Serv</em>. 2026;77(10):955-962. <a href="https://doi.org/10.1176/appi.ps.20250581" target="_blank" rel="noopener">doi:10.1176/appi.ps.20250581</a></li>
-        <li>Hogan AH, Grills NK, Hall M, Harris M, Krager MK, Noelke C, <b>Zamani M</b>, Beck AF. The Child Opportunity Index and pediatric hospitalizations: are ZIP codes good enough? <em>J Pediatr</em>. 2026;293:115053. <a href="https://doi.org/10.1016/j.jpeds.2026.115053" target="_blank" rel="noopener">doi:10.1016/j.jpeds.2026.115053</a></li>
-        <li>Murray LP, <b>Zamani M</b>, Cogen JD, Hall M, Sadeghi H, Saiman L. Hospitalizations in infants and young children with cystic fibrosis enrolled in Medicaid. <em>Pediatr Pulmonol</em>. 2025;60(9):e71302. <a href="https://doi.org/10.1002/ppul.71302" target="_blank" rel="noopener">doi:10.1002/ppul.71302</a></li>
-        <li>Pulcini CD, <b>Zamani M</b>, Alpern ER, Chaudhary S, Ehrlich PF, Fein JA, Goyal M, Hall M, Hargarten S, Hoffmann JA, Myers R, Sheehan KM, Zima BT, Fleegler EW; CHARGE Group. Variation in acute pain management of youth with nonfatal firearm injuries. <em>Acad Pediatr</em>. 2025;25(8):102877. <a href="https://doi.org/10.1016/j.acap.2025.102877" target="_blank" rel="noopener">doi:10.1016/j.acap.2025.102877</a></li>
-        <li>Lynn AY, Lepore C, Solomon N, <b>Zamani M</b>, Sailer A, Kuehne AM, Rowe E, Vash-Margita A. The association of polycystic ovarian syndrome and adnexal pathologies in adolescents. <em>J Obstet Gynaecol Can</em>. 2024;46(10):102634. <a href="https://doi.org/10.1016/j.jogc.2024.102634" target="_blank" rel="noopener">doi:10.1016/j.jogc.2024.102634</a></li>
-        <li>Chaudhary S, Hoffmann JA, Pulcini CD, <b>Zamani M</b>, Hall M, Jeffries KN, Myers R, Fein J, Zima BT, Ehrlich PF, Alpern ER, Hargarten S, Sheehan KM, Fleegler EW, Goyal MK; CHARGE Collaborative. Youth suicide and preceding mental health diagnosis. <em>JAMA Netw Open</em>. 2024;7(7):e2423996. <a href="https://doi.org/10.1001/jamanetworkopen.2024.23996" target="_blank" rel="noopener">doi:10.1001/jamanetworkopen.2024.23996</a></li>
-        <li>Pulcini CD, Hoffmann JA, Alpern ER, Chaudhary S, Ehrlich PF, Fein JA, Fleegler EW, Goyal MK, Hall M, Jeffries KN, Myers R, Sheehan KM, <b>Zamani M</b>, Zima BT, Hargarten S; CHARGE Group. A holistic approach to childhood firearm injuries. <em>Pediatrics</em>. 2024;153(1):e2023063322. <a href="https://doi.org/10.1542/peds.2023-063322" target="_blank" rel="noopener">doi:10.1542/peds.2023-063322</a></li>
-        <li>Lynn AY, Solomon N, <b>Zamani M</b>, Rowe E, Seifer DB, Vash-Margita A. Evaluation of the association of endometrial thickness, insulin resistance, and menstrual patterns in adolescent females with polycystic ovarian syndrome. <em>J Pediatr Adolesc Gynecol</em>. 2023;36(2):134-139. <a href="https://doi.org/10.1016/j.jpag.2022.11.005" target="_blank" rel="noopener">doi:10.1016/j.jpag.2022.11.005</a></li>
-        <li><b>Zamani M</b>, Wininger M. Letter by Zamani and Wininger regarding article, "Efficacy of pharmacologic and cardiac implantable electronic device therapies in patients with heart failure and reduced ejection fraction: a systematic review and network meta-analysis." <em>Circ Arrhythm Electrophysiol</em>. 2019;12(8):e007667. <a href="https://doi.org/10.1161/CIRCEP.119.007667" target="_blank" rel="noopener">doi:10.1161/CIRCEP.119.007667</a></li>
+      <h3 class="year">2026</h3>
+      <ol class="pubs" role="list">
+        <li>
+          <a href="https://doi.org/10.1016/j.acap.2026.103443" target="_blank" rel="noopener">Pre-pandemic trends re-emerge in pediatric pedestrian injury.</a>
+          <span class="authors">Peitzman C, Hall M, Alpern E, Aronson P, Geanacopoulos AT, Goyal MK, Gutman CK, Hall J, Kemal S, Neuman MI, Peltz A, Rojas C, Shanahan K, Simon HK, Wells JM, <b>Zamani M</b>, Samuels-Kalow M.</span>
+          <span class="journal"><em>Academic Pediatrics</em>. Published online October 7, 2026:103443.</span>
+        </li>
+        <li>
+          <a href="https://doi.org/10.1176/appi.ps.20250581" target="_blank" rel="noopener">Location of crisis service delivery for Medicaid-enrolled youths with behavioral health conditions.</a>
+          <span class="authors">Foster AA, <b>Zamani M</b>, Hoffmann JA, Cushing AM, Bardach N, Neuman MI, Lee CM, Hudgins J, Hall M, Doupnik SK.</span>
+          <span class="journal"><em>Psychiatric Services</em>. 2026;77(10):955-962.</span>
+        </li>
+        <li>
+          <a href="https://doi.org/10.1016/j.jpeds.2026.115053" target="_blank" rel="noopener">The Child Opportunity Index and pediatric hospitalizations: are ZIP codes good enough?</a>
+          <span class="authors">Hogan AH, Grills NK, Hall M, Harris M, Krager MK, Noelke C, <b>Zamani M</b>, Beck AF.</span>
+          <span class="journal"><em>The Journal of Pediatrics</em>. 2026;293:115053.</span>
+        </li>
+      </ol>
+
+      <h3 class="year">2025</h3>
+      <ol class="pubs" role="list">
+        <li>
+          <a href="https://doi.org/10.1002/ppul.71302" target="_blank" rel="noopener">Hospitalizations in infants and young children with cystic fibrosis enrolled in Medicaid.</a>
+          <span class="authors">Murray LP, <b>Zamani M</b>, Cogen JD, Hall M, Sadeghi H, Saiman L.</span>
+          <span class="journal"><em>Pediatric Pulmonology</em>. 2025;60(9):e71302.</span>
+        </li>
+        <li>
+          <a href="https://doi.org/10.1016/j.acap.2025.102877" target="_blank" rel="noopener">Variation in acute pain management of youth with nonfatal firearm injuries.</a>
+          <span class="authors">Pulcini CD, <b>Zamani M</b>, Alpern ER, Chaudhary S, Ehrlich PF, Fein JA, Goyal M, Hall M, Hargarten S, Hoffmann JA, Myers R, Sheehan KM, Zima BT, Fleegler EW; CHARGE Group.</span>
+          <span class="journal"><em>Academic Pediatrics</em>. 2025;25(8):102877.</span>
+        </li>
+      </ol>
+
+      <h3 class="year">2024</h3>
+      <ol class="pubs" role="list">
+        <li>
+          <a href="https://doi.org/10.1016/j.jogc.2024.102634" target="_blank" rel="noopener">The association of polycystic ovarian syndrome and adnexal pathologies in adolescents.</a>
+          <span class="authors">Lynn AY, Lepore C, Solomon N, <b>Zamani M</b>, Sailer A, Kuehne AM, Rowe E, Vash-Margita A.</span>
+          <span class="journal"><em>Journal of Obstetrics and Gynaecology Canada</em>. 2024;46(10):102634.</span>
+        </li>
+        <li>
+          <a href="https://doi.org/10.1001/jamanetworkopen.2024.23996" target="_blank" rel="noopener">Youth suicide and preceding mental health diagnosis.</a>
+          <span class="authors">Chaudhary S, Hoffmann JA, Pulcini CD, <b>Zamani M</b>, Hall M, Jeffries KN, Myers R, Fein J, Zima BT, Ehrlich PF, Alpern ER, Hargarten S, Sheehan KM, Fleegler EW, Goyal MK; CHARGE Collaborative.</span>
+          <span class="journal"><em>JAMA Network Open</em>. 2024;7(7):e2423996.</span>
+        </li>
+        <li>
+          <a href="https://doi.org/10.1542/peds.2023-063322" target="_blank" rel="noopener">A holistic approach to childhood firearm injuries.</a>
+          <span class="authors">Pulcini CD, Hoffmann JA, Alpern ER, Chaudhary S, Ehrlich PF, Fein JA, Fleegler EW, Goyal MK, Hall M, Jeffries KN, Myers R, Sheehan KM, <b>Zamani M</b>, Zima BT, Hargarten S; CHARGE Group.</span>
+          <span class="journal"><em>Pediatrics</em>. 2024;153(1):e2023063322.</span>
+        </li>
+      </ol>
+
+      <h3 class="year">2023</h3>
+      <ol class="pubs" role="list">
+        <li>
+          <a href="https://doi.org/10.1016/j.jpag.2022.11.005" target="_blank" rel="noopener">Evaluation of the association of endometrial thickness, insulin resistance, and menstrual patterns in adolescent females with polycystic ovarian syndrome.</a>
+          <span class="authors">Lynn AY, Solomon N, <b>Zamani M</b>, Rowe E, Seifer DB, Vash-Margita A.</span>
+          <span class="journal"><em>Journal of Pediatric and Adolescent Gynecology</em>. 2023;36(2):134-139.</span>
+        </li>
+      </ol>
+
+      <h3 class="year">2019</h3>
+      <ol class="pubs" role="list">
+        <li>
+          <a href="https://doi.org/10.1161/CIRCEP.119.007667" target="_blank" rel="noopener">Letter by Zamani and Wininger regarding article, "Efficacy of pharmacologic and cardiac implantable electronic device therapies in patients with heart failure and reduced ejection fraction: a systematic review and network meta-analysis."</a>
+          <span class="authors"><b>Zamani M</b>, Wininger M.</span>
+          <span class="journal"><em>Circulation: Arrhythmia and Electrophysiology</em>. 2019;12(8):e007667.</span>
+        </li>
       </ol>
     </section>
 
