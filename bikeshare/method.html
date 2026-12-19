@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How the forecast works · DC Bike Finder</title>
+<style>body{max-width:660px;margin:5vh auto;padding:0 6%;font:17px/1.6 system-ui;color:#153b44}a{color:#00685e}h1,h2{font:normal 38px/1.15 Georgia}h2{font-size:26px}aside{background:#edf5f4;border-left:4px solid teal;padding:16px}small{color:#506671}</style>
+<a href="./">← DC Bike Finder</a><h1>Will there be a bike in 30 minutes?</h1>
+<aside>This experimental estimate is the chance that at least one bike will be available at the station in 30 minutes. It does not reserve a bike. A station may empty and refill before then.</aside>
+<h2>Reading the map</h2>
+<p>Choose <b>30 min</b> for probabilities. Bikes and Open docks show current counts. A dash means the reading is missing, stale, paused or incomplete. The map checks for updates every minute while open. Use the live counts as you get closer.</p>
+<h2>How estimates are made</h2>
+<p>The browser combines the latest station inventory, capacity, e-bike count and nearby supply within 500 meters. A random forest averages the estimates of 64 decision trees. Isotonic calibration adjusts the probabilities using a later set of observations.</p>
+<p>Training covered one evening and part of the next morning in DC, December 18–19, 2026. There is limited evidence for other times, weather conditions or commute patterns. Estimates can change quickly and may be less reliable when only one bike remains.</p>
+<p><small>Independent project · Model dc-20261219-1 · Data from <a href="https://capitalbikeshare.com/system-data" target="_blank" rel="noopener">Capital Bikeshare</a> · Map by <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></small></p></html>
