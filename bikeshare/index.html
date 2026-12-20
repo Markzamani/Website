@@ -104,8 +104,12 @@ const edge=L.geoJSON(district,{interactive:false,style:{color:'#365969',weight:2
 const ring=edge.getLayers()[0].getLatLngs()[0];
 L.polygon([[[-85,-179],[-85,179],[85,179],[85,-179]],ring],{interactive:false,stroke:false,fillColor:'#f1f4f6',fillOpacity:.40,fillRule:'evenodd'}).addTo(map);
 const markers=new Map();
+const radiusFor=z=>z<12?3.6:z<14?5:7;
+let lastRadius=null;
 map.on('zoomend',()=>{
-  const radius=map.getZoom()<12?3.6:map.getZoom()<14?5:7;
+  const radius=radiusFor(map.getZoom());
+  if(radius===lastRadius)return;
+  lastRadius=radius;
   markers.forEach(m=>m.setRadius(radius));
 });
 let mode='bikes', stations=[], feeds={}, info=[], metadataTime=0, updated=0, busy=false, failed=false, selected=null;
@@ -113,9 +117,13 @@ const clock=t=>new Date(t*1000).toLocaleTimeString('en-US',{timeZone:'America/Ne
 const now=()=>Date.now()/1000;
 const escapeHTML=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 async function get(url){
-  const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000)});
-  if(!r.ok) throw Error('Feed HTTP '+r.status);
-  return r.json();
+  let timer;
+  const late=new Promise((_,fail)=>{timer=setTimeout(()=>fail(Error('Feed timeout')),15000)});
+  try{
+    const r=await Promise.race([fetch(url,{cache:'no-store'}),late]);
+    if(!r.ok) throw Error('Feed HTTP '+r.status);
+    return await Promise.race([r.json(),late]);
+  }finally{clearTimeout(timer)}
 }
 // 2. Resolve the official feed URLs. Use the District's region, not a bounding box.
 async function metadata(){
@@ -150,11 +158,18 @@ const color=n=>n==null?'#697382':n===0?'#bd3936':n<=3?'#ce7800':'#00796d';
 let model=null;
 const percent=p=>p==null?'—':p<.01?'&lt;1%':p>.99?'&gt;99%':Math.round(p*100)+'%';
 const chance=(s,v)=>v.bikes==null?null:s.chance;
+let neighborIds=new Map(),neighborStamp=-1;
 function scoreStations(){
+  for(const s of stations)s.chance=null;
+  if(!model)return;
+  if(neighborStamp!==metadataTime){
+    neighborIds=new Map(stations.map(s=>[s.id,nearby(s,stations).map(o=>o.id)]));
+    neighborStamp=metadataTime;
+  }
+  const byStation=new Map(stations.map(s=>[s.id,s]));
   for(const s of stations){
-    s.chance=null;
-    if(!model)continue;
-    const inputs=stationInputs(s,nearby(s,stations),reading);
+    const near=(neighborIds.get(s.id)||[]).map(id=>byStation.get(id)).filter(Boolean);
+    const inputs=stationInputs(s,near,reading);
     if(inputs){
       const p=probability(model,inputs);
       if(Number.isFinite(p)&&p>=0&&p<=1)s.chance=p;
@@ -170,33 +185,40 @@ function popup(s){
     '<small>Capacity '+(Number.isInteger(s.capacity)?s.capacity:'—')+' · '+(s.report?.last_reported?'Reported '+clock(s.report.last_reported):'No timestamp')+'</small>';
 }
 // 4. Map and list share the same data and color thresholds.
+const popupBox=L.popup({autoPanPadding:[20,20]});
+let byId=new Map();
+function openStation(id,center){
+  const s=byId.get(id);
+  if(!s)return;
+  if(center)map.setView([s.lat,s.lon],Math.max(16,map.getZoom()),{animate:false});
+  selected=id;
+  popupBox.setLatLng([s.lat,s.lon]).setContent(popup(s)).openOn(map);
+  highlight();
+}
+map.on('popupclose',()=>{selected=null;highlight()});
 function render(fit=false){
   const q=el('search').value.trim().toLowerCase();
-  const shown=stations.filter(s=>(s.name+' '+(s.short_name??'')).toLowerCase().includes(q));
+  const shown=q?stations.filter(s=>(s.name+' '+(s.short_name??'')).toLowerCase().includes(q)):stations;
   const visible=new Set(shown.map(s=>s.id));
+  byId=new Map(stations.map(s=>[s.id,s]));
   for(const [id,m] of markers) if(!visible.has(id)){m.remove();markers.delete(id)}
+  const radius=radiusFor(map.getZoom());
   const scroll=el('list').scrollTop;
-  const items=document.createDocumentFragment();
+  const rows=[];
   for(const s of shown){
     const v=reading(s),p=chance(s,v),n=mode==='chance'?p:v[mode];
     const shade=mode!=='chance'?color(n):p==null?'#697382':p<.5?'#bd3936':p<.9?'#ce7800':'#00796d';
     let m=markers.get(s.id);
     if(!m){
-      m=L.circleMarker([s.lat,s.lon],{color:'#fff',weight:1.2,fillOpacity:.92,radius:map.getZoom()<12?3.6:6}).addTo(map).bindPopup(popup(s));
+      m=L.circleMarker([s.lat,s.lon],{color:'#fff',weight:1.2,fillOpacity:.92,radius,fillColor:shade}).addTo(map);
+      m.on('click',()=>openStation(s.id));
       markers.set(s.id,m);
-      m.on('popupopen',()=>{selected=s.id;highlight()});
-      m.on('popupclose',()=>{if(selected===s.id){selected=null;highlight()}});
-    }
-    m.setLatLng([s.lat,s.lon]).setStyle({fillColor:shade});
-    m.setPopupContent(popup(s));
-    const row=document.createElement('button');
-    row.className='item'; row.dataset.id=s.id;
-    row.innerHTML='<span>'+escapeHTML(s.name)+'<small>'+(mode==='chance'?(v.bikes??'—')+' bikes · '+(v.docks??'—')+' open docks':percent(p)+' bike chance in 30 min')+'</small></span><b style="color:'+shade+'">'+(mode==='chance'?percent(p):(n??'—'))+'</b><b>'+(mode==='chance'?'30 min':mode)+'</b>';
-    row.onclick=()=>{map.setView(m.getLatLng(),Math.max(16,map.getZoom()),{animate:false});m.openPopup()};
-    items.append(row);
+    }else if(m.options.fillColor!==shade)m.setStyle({fillColor:shade});
+    rows.push('<button class="item" data-id="'+escapeHTML(s.id)+'"><span>'+escapeHTML(s.name)+'<small>'+(mode==='chance'?(v.bikes??'—')+' bikes · '+(v.docks??'—')+' open docks':percent(p)+' bike chance in 30 min')+'</small></span><b style="color:'+shade+'">'+(mode==='chance'?percent(p):(n??'—'))+'</b><b>'+(mode==='chance'?'30 min':mode)+'</b></button>');
   }
-  if(!shown.length) items.append('No matching stations.');
-  el('list').replaceChildren(items); el('list').scrollTop=fit?0:scroll; highlight();
+  el('list').innerHTML=rows.length?rows.join(''):'No matching stations.';
+  el('list').scrollTop=fit?0:scroll; highlight();
+  if(selected&&map.hasLayer(popupBox)&&byId.has(selected))popupBox.setContent(popup(byId.get(selected)));
   el('total').textContent=shown.length+' of '+stations.length+' stations';
   if(fit&&shown.length) {
     const bounds=L.latLngBounds(shown.map(s=>[s.lat,s.lon]));
@@ -204,6 +226,7 @@ function render(fit=false){
     map.fitBounds(bounds,{paddingTopLeft:[14,12],paddingBottomRight:[14,64],maxZoom:16,animate:false});
   }
 }
+el('list').addEventListener('click',e=>{const b=e.target.closest('.item');if(b)openStation(b.dataset.id,true)});
 function highlight(){for(const b of el('list').children)b.classList.toggle('selected',b.dataset.id===selected)}
 function statusLine(){
   const stale=updated&&(now()-updated>300||updated>now()+60);
@@ -233,8 +256,9 @@ for(const id of ['bikes','docks','chance'])el(id).onclick=()=>{
   render();
 };
 el('refresh').onclick=refresh;
-el('search').oninput=()=>render(true);
-el('search').onkeydown=e=>{if(e.key==='Enter') el('list').firstElementChild?.click()};
+let searchTimer;
+el('search').oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>render(true),150)};
+el('search').onkeydown=e=>{if(e.key==='Enter'){clearTimeout(searchTimer);render(true);el('list').firstElementChild?.click()}};
 el('reset').onclick=()=>{el('search').value='';map.closePopup();render(true)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 get('model.json?v=20261219-1').then(m=>{
