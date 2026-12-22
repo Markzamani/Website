@@ -295,6 +295,40 @@ const Locate=L.Control.extend({options:{position:'topright'},onAdd(){
   return box;
 }});
 new Locate().addTo(map);
+// Smooth scroll zoom: follow the wheel or trackpad frame by frame, keeping the
+// point under the cursor fixed, instead of Leaflet's stepped zoom animations.
+map.scrollWheelZoom.disable();
+(()=>{
+  let goal=null,at=null,frame=0,endTimer=0;
+  const moveTo=z=>{
+    const half=map.getSize().divideBy(2),spot=map.containerPointToLatLng(at);
+    map._move(map.unproject(map.project(spot,z).subtract(at.subtract(half)),z),z);
+  };
+  function step(){
+    const z=map.getZoom();
+    let next=z+(goal-z)*0.3;
+    if(Math.abs(goal-next)<0.004)next=goal;
+    moveTo(next);
+    frame=next===goal?0:requestAnimationFrame(step);
+  }
+  function finish(){
+    cancelAnimationFrame(frame);frame=0;
+    if(map.getZoom()!==goal)moveTo(goal);
+    goal=null;
+    map._moveEnd(true);
+  }
+  map.getContainer().addEventListener('wheel',e=>{
+    e.preventDefault();
+    if(goal===null){map._stop();goal=map.getZoom();map._moveStart(true,false)}
+    const dy=e.deltaMode===1?e.deltaY*16:e.deltaMode===2?e.deltaY*400:e.deltaY;
+    // Pinch gestures arrive as small ctrl+wheel steps, so they get a larger factor.
+    goal=Math.max(map.getMinZoom(),Math.min(map.getMaxZoom(),goal-dy*(e.ctrlKey?0.012:0.005)));
+    at=map.mouseEventToContainerPoint(e);
+    if(!frame)frame=requestAnimationFrame(step);
+    clearTimeout(endTimer);
+    endTimer=setTimeout(finish,160);
+  },{passive:false});
+})();
 function render(fit=false){
   const q=el('search').value.trim().toLowerCase();
   const shown=q?stations.filter(s=>(s.name+' '+(s.short_name??'')).toLowerCase().includes(q)):stations;
