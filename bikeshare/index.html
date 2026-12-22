@@ -61,6 +61,12 @@ footer{order:5;padding:5px 14px;font-size:11px}
 #list .item b{width:auto;white-space:nowrap}
 .legend{pointer-events:none;max-width:calc(100% - 12px);flex-wrap:wrap}
 @media(max-width:740px){#hint{font-size:11px;margin:4px 0 7px}.switch button{padding:6px 2px}#list{height:16dvh}.legend{gap:6px}.item span:first-child{font-size:13px}}
+.leaflet-container.on-station{cursor:pointer}
+.leaflet-container.on-crowd{cursor:zoom-in}
+#toast{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:700;background:#153b44;color:#fff;padding:7px 12px;border-radius:7px;font-size:13px;pointer-events:none;box-shadow:0 2px 10px #0003;max-width:calc(100% - 110px);text-align:center}
+.locate{display:grid;place-items:center;width:30px;height:30px;padding:0;background:#fff;border-radius:2px}
+.locate:hover{background:#f4f4f4}
+.locate svg{width:18px;height:18px}
 </style>
 </head>
 <body>
@@ -82,6 +88,7 @@ footer{order:5;padding:5px 14px;font-size:11px}
 <main>
 <div id="map" aria-label="Map of Capital Bikeshare stations in Washington, DC"></div>
 <div class="legend"><b id="label">Bikes</b><span><i style="background:#bd3936"></i>0</span><span><i style="background:#ce7800"></i>1–3</span><span><i style="background:#00796d"></i>4+</span><span><i style="background:#697382"></i>Unknown</span></div>
+<div id="toast" role="status" hidden></div>
 </main>
 <script src="predict.js?v=20261219-1"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -89,7 +96,7 @@ footer{order:5;padding:5px 14px;font-size:11px}
 const el=id=>document.getElementById(id);
 if(!window.L) el('status').textContent='Map library unavailable. Check your internet connection and reload.';
 // 1. Start the map. Leaflet positions use latitude first, then longitude.
-const map=L.map('map',{zoomControl:false,zoomSnap:0.25}).setView([38.9,-77.025],12);
+const map=L.map('map',{zoomControl:false,zoomSnap:0.25,minZoom:10,maxBoundsViscosity:0.9}).setView([38.9,-77.025],12);
 L.control.zoom({position:'topright'}).addTo(map);
 // Streets, neighborhood labels, waterways and parks. Keep the geographic layers below stations.
 const streets=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
@@ -103,11 +110,17 @@ const edge=L.geoJSON(district,{interactive:false,style:{color:'#365969',weight:2
   attribution:'<a href="https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Administrative_Other_Boundaries_WebMercator/MapServer/13">DC GIS</a>'}).addTo(map);
 const ring=edge.getLayers()[0].getLatLngs()[0];
 L.polygon([[[-85,-179],[-85,179],[85,179],[85,-179]],ring],{interactive:false,stroke:false,fillColor:'#f1f4f6',fillOpacity:.40,fillRule:'evenodd'}).addTo(map);
+map.setMaxBounds(edge.getBounds().pad(0.6));
 const markers=new Map();
-const radiusFor=z=>z<12?3.6:z<14?5:7;
-let lastRadius=null;
+// Dots grow gradually with zoom: 3.5 px at city view up to 9 px at street level.
+const radiusFor=z=>Math.round(Math.min(9,Math.max(3.5,3+(z-11)*1.25))*2)/2;
+const halo=L.circleMarker([38.9,-77.03],{interactive:false,color:'#152e38',weight:2.5,opacity:.9,fill:false});
+let lastRadius=null,zooming=false;
+map.on('zoomstart',()=>{zooming=true});
 map.on('zoomend',()=>{
+  zooming=false;
   const radius=radiusFor(map.getZoom());
+  halo.setRadius(radius+4);
   if(radius===lastRadius)return;
   lastRadius=radius;
   markers.forEach(m=>m.setRadius(radius));
@@ -187,15 +200,101 @@ function popup(s){
 // 4. Map and list share the same data and color thresholds.
 const popupBox=L.popup({autoPanPadding:[20,20]});
 let byId=new Map();
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function showStation(s){
+  selected=s.id;
+  popupBox.setLatLng([s.lat,s.lon]).setContent(popup(s)).openOn(map);
+  halo.setLatLng([s.lat,s.lon]).setRadius(radiusFor(map.getZoom())+4);
+  if(!map.hasLayer(halo))halo.addTo(map);
+  halo.bringToFront();
+  highlight();
+}
+// From the list or search: glide to the station, then open it.
 function openStation(id,center){
   const s=byId.get(id);
   if(!s)return;
-  if(center)map.setView([s.lat,s.lon],Math.max(16,map.getZoom()),{animate:false});
-  selected=id;
-  popupBox.setLatLng([s.lat,s.lon]).setContent(popup(s)).openOn(map);
-  highlight();
+  const at=L.latLng(s.lat,s.lon),zoom=Math.max(16,map.getZoom());
+  if(center&&!(map.getZoom()>=16&&map.getBounds().pad(-.15).contains(at))){
+    map.closePopup();
+    selected=id;highlight();
+    if(reduceMotion)map.setView(at,zoom,{animate:false});
+    else{map.once('moveend',()=>{if(selected===id&&byId.has(id))showStation(byId.get(id))});map.flyTo(at,zoom,{duration:.6});return}
+  }
+  showStation(s);
 }
-map.on('popupclose',()=>{selected=null;highlight()});
+map.on('popupclose',()=>{selected=null;halo.remove();highlight()});
+// Forgiving clicks: take the nearest station within reach of the pointer
+// (24 px for a finger, 10 px for a mouse), and zoom in where stations crowd together.
+let lastPointer='mouse';
+el('map').addEventListener('pointerdown',e=>{lastPointer=e.pointerType},true);
+function stationsNear(pt,reach){
+  const hits=[];
+  for(const [id,m] of markers){
+    const p=map.latLngToContainerPoint(m.getLatLng()),d=Math.hypot(p.x-pt.x,p.y-pt.y);
+    if(d<=reach+m.getRadius())hits.push({id,d});
+  }
+  return hits.sort((a,b)=>a.d-b.d);
+}
+function pick(pt,touch){
+  const hits=stationsNear(pt,touch?24:10);
+  if(!hits.length)return null;
+  const z=map.getZoom(),onDot=hits[0].d<=radiusFor(z)+1&&(hits.length===1||hits[1].d-hits[0].d>=4);
+  if(hits.length>1&&!onDot&&z<15)return {crowd:hits.length};
+  return {id:hits[0].id};
+}
+map.on('click',e=>{
+  if(zooming)return;
+  const hit=pick(e.containerPoint,lastPointer!=='mouse');
+  if(!hit)return;
+  if(hit.crowd)map.setZoomAround(e.containerPoint,Math.min(map.getZoom()+2,16));
+  else if(byId.has(hit.id))showStation(byId.get(hit.id));
+});
+// Mouse only: name and count on hover; the cursor shows what a click will do.
+const hoverTip=L.tooltip({direction:'top',offset:[0,-6],opacity:.95});
+let hoverAt=null,hoverFrame=0;
+function hoverUpdate(){
+  hoverFrame=0;
+  const hit=hoverAt&&!zooming?pick(hoverAt,false):null;
+  el('map').classList.toggle('on-station',!!hit&&!hit.crowd);
+  el('map').classList.toggle('on-crowd',!!hit?.crowd);
+  if(!hit||hit.id===selected){map.closeTooltip(hoverTip);return}
+  if(hit.crowd){hoverTip.setLatLng(map.containerPointToLatLng(hoverAt)).setContent(hit.crowd+' stations · click to zoom in')}
+  else{
+    const s=byId.get(hit.id),v=reading(s);
+    hoverTip.setLatLng([s.lat,s.lon]).setContent(escapeHTML(s.name)+' · '+(mode==='chance'?percent(chance(s,v))+' chance':mode==='docks'?(v.docks??'—')+' open docks':(v.bikes??'—')+' bikes'));
+  }
+  map.openTooltip(hoverTip);
+}
+if(matchMedia('(hover: hover) and (pointer: fine)').matches){
+  map.on('mousemove',e=>{hoverAt=e.containerPoint;if(!hoverFrame)hoverFrame=requestAnimationFrame(hoverUpdate)});
+  map.on('mouseout movestart zoomstart',()=>{hoverAt=null;hoverUpdate()});
+}
+// Show my location: fly there and mark it with a blue dot.
+const toastBox=el('toast');
+let toastTimer,me=null;
+function toast(text,ms=4000){toastBox.textContent=text;toastBox.hidden=false;clearTimeout(toastTimer);if(ms)toastTimer=setTimeout(()=>{toastBox.hidden=true},ms)}
+function locate(){
+  if(!navigator.geolocation)return toast('Location isn’t available in this browser.');
+  toast('Finding your location…',0);
+  navigator.geolocation.getCurrentPosition(p=>{
+    const at=L.latLng(p.coords.latitude,p.coords.longitude);
+    if(!me)me=L.circleMarker(at,{interactive:false,radius:7,color:'#fff',weight:2.5,fillColor:'#2a6df4',fillOpacity:1});
+    me.setLatLng(at).addTo(map);
+    if(!map.options.maxBounds.contains(at))return toast('You’re outside the D.C. map area.');
+    toastBox.hidden=true;
+    if(reduceMotion)map.setView(at,16,{animate:false});else map.flyTo(at,16,{duration:.6});
+  },()=>toast('Couldn’t get your location. Check location permission for this site.'),{enableHighAccuracy:true,timeout:10000,maximumAge:60000});
+}
+const Locate=L.Control.extend({options:{position:'topright'},onAdd(){
+  const box=L.DomUtil.create('div','leaflet-bar leaflet-control');
+  const b=L.DomUtil.create('button','locate',box);
+  b.type='button';b.title='Show my location';b.setAttribute('aria-label','Show my location');
+  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#152e38" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>';
+  L.DomEvent.disableClickPropagation(box);
+  b.addEventListener('click',locate);
+  return box;
+}});
+new Locate().addTo(map);
 function render(fit=false){
   const q=el('search').value.trim().toLowerCase();
   const shown=q?stations.filter(s=>(s.name+' '+(s.short_name??'')).toLowerCase().includes(q)):stations;
@@ -210,8 +309,7 @@ function render(fit=false){
     const shade=mode!=='chance'?color(n):p==null?'#697382':p<.5?'#bd3936':p<.9?'#ce7800':'#00796d';
     let m=markers.get(s.id);
     if(!m){
-      m=L.circleMarker([s.lat,s.lon],{color:'#fff',weight:1.2,fillOpacity:.92,radius,fillColor:shade}).addTo(map);
-      m.on('click',()=>openStation(s.id));
+      m=L.circleMarker([s.lat,s.lon],{interactive:false,color:'#fff',weight:1.2,fillOpacity:.92,radius,fillColor:shade}).addTo(map);
       markers.set(s.id,m);
     }else if(m.options.fillColor!==shade)m.setStyle({fillColor:shade});
     rows.push('<button class="item" data-id="'+escapeHTML(s.id)+'"><span>'+escapeHTML(s.name)+'<small>'+(mode==='chance'?(v.bikes??'—')+' bikes · '+(v.docks??'—')+' open docks':percent(p)+' bike chance in 30 min')+'</small></span><b style="color:'+shade+'">'+(mode==='chance'?percent(p):(n??'—'))+'</b><b>'+(mode==='chance'?'30 min':mode)+'</b></button>');
